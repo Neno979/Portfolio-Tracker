@@ -258,7 +258,6 @@ def add_coin():
     # get all unique coins from user portfolio table
     unique_coins=Portfolio.query.filter_by(user_id=user.id).join(Coin).group_by(Coin.symbol).order_by(Portfolio.id).all()
     coin_number = len(unique_coins)
-    print(coin_number)
     #for coin in unique_coins:
 
     if coin_number == 50:
@@ -346,7 +345,6 @@ def add_coin():
             flash(f"Added {quantity} {coin_symbol} (${price_per_coin:,.2f}/coin)! Add another transaction.", "success")
             return render_template("addcoin.html", username=user.username, coins=available_coins, transaction_type=transaction_type)
         else:
-            print(in_basket)
             flash(f"Successfully added {quantity} {coin_symbol} to your portfolio!", "success")
             return redirect("/portfolio")
 
@@ -368,7 +366,6 @@ def overview(symbol):
     all_transactions = (Portfolio.query.filter_by
                     (user_id=user.id).order_by
                         (Portfolio.id.desc()).all())
-    print(all_transactions)
 
     # Get all transactions for this coin
     coin = Coin.query.filter_by(symbol=symbol.upper()).first()
@@ -379,12 +376,10 @@ def overview(symbol):
                     (user_id=user.id, coin_uuid=coin.uuid).order_by
                     (Portfolio.id.desc()).all())
     t_count = len(transactions)
-    print(t_count)
     total_value = 0
     for tr in all_transactions:
         value = tr.quantity * tr.coin.price
         total_value += value
-        print(total_value)
     # Get current price from DB
     current_coin = Coin.query.filter_by(symbol=symbol.upper()).first()
 
@@ -458,6 +453,16 @@ def edit_transaction(transaction_id):
 
     edit_item = Portfolio.query.filter_by(id=transaction_id).first()
     print(edit_item.in_basket)
+    print(edit_item.coin.symbol)
+    print(edit_item.coin_uuid)
+    in_basket_count = Portfolio.query.filter_by(user_id=user.id, coin_uuid=edit_item.coin_uuid, in_basket=1).all()
+    count = len(in_basket_count)
+    print("number on load is " + str(count))
+    existing_target = Basket.query.filter_by(user_id=user.id, coin_uuid=edit_item.coin_uuid).first()
+    if existing_target:
+     print(existing_target.coin_uuid)
+    else:
+        print("no coin")
 
     if request.method == "POST":
 
@@ -494,7 +499,6 @@ def edit_transaction(transaction_id):
         db.session.commit()
 
         if edit_item.in_basket:
-            existing_target = Basket.query.filter_by(user_id=user.id, coin_uuid=edit_item.coin_uuid).first()
             if not existing_target:
                 new_target = Basket(
                     user_id=user.id,
@@ -503,7 +507,13 @@ def edit_transaction(transaction_id):
                 )
                 db.session.add(new_target)
                 db.session.commit()
-
+        else:
+            print(count)
+            if count == 1:
+                print("in_basket"+ str(count))
+                print(existing_target.coin_uuid)
+                db.session.delete(existing_target)
+                db.session.commit()
         flash(f"transaction successfully changed!", "success")
         return redirect(url_for("main.overview", symbol=edit_item.coin.symbol))
 
