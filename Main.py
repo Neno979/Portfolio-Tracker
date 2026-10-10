@@ -425,15 +425,25 @@ def delete_transaction(transaction_id, t_count):
         return redirect("/sign-in")
 
     delete_item = Portfolio.query.filter_by(id=transaction_id).first()
+    in_basket_count = Portfolio.query.filter_by(user_id=user.id, coin_uuid=delete_item.coin_uuid, in_basket=1).all()
+    count = len(in_basket_count)
+    print("number on load is " + str(count))
+    existing_target = Basket.query.filter_by(user_id=user.id, coin_uuid=delete_item.coin_uuid).first()
+
     print(delete_item)
     print(delete_item.coin.symbol)
     print(t_count)
     symbol = delete_item.coin.symbol
     db.session.delete(delete_item)
+
+    if delete_item.in_basket:
+        if count == 1:
+            db.session.delete(existing_target)
     db.session.commit()
 
     flash(f"transaction deleted!", "success")
     if t_count == "1":
+
         return redirect("/portfolio")
     else:
         return redirect(url_for("main.overview", symbol=symbol))
