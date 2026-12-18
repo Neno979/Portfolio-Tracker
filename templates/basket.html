@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title%}Portfolio{% endblock title%}
+
+{%block hmenu%}
+    <a class="nav-link mt-2 mb-2" href="#">{{ username }}</a>
+    <a href="/sign-out" class="btn btn-outline-danger mr-2 mt-2 mb-2">Sign Out</a>
+{%endblock hmenu%}
+
+{% block tname%}
+    <a href="/basket-target" class="btn btn-success btn-sm ms-3">Set target</a>
+    Basket
+    <a href="/portfolio" class="btn btn-success btn-sm ms-3">Portfolio</a>
+{% endblock tname%}
+
+{% block medium%}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center" style="background-color: #d2e3f8">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">Portfolio Value</h6>
+                <h4 class="card-title">€{{ "{:,.2f}".format(total_v) }}</h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-center" style="background-color: #d2e3f8">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">Profit/Loss</h6>
+                <h4 class="card-title {% if total_pl > 0 %}text-success{% else %}text-danger{% endif %}">
+                    €{{ "{:,.2f}".format(total_pl) }}
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-center" style="background-color: #d2e3f8">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">Return</h6>
+                <h4 class="card-title {% if total_pl_perc > 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ "%.2f"|format(total_pl_perc) }}%
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock medium%}
+
+{% block columns %}
+    {% for thead in theads %}
+        <th>{{ thead }}</th>
+    {% endfor %}
+{% endblock columns %}
+
+{% block table %}
+    {% if portfolio %}
+        {% for item in portfolio %}
+            <tr>
+                <td>
+                    <a href="/overview/{{ item.symbol }}" style="text-decoration: none; color: inherit;">
+                    <strong>{{ item.symbol }}</strong>
+                    </a>
+                </td>
+                <td>€{{ "{:,.3f}".format(item.avg_buy_price) }}</td>
+                <td>€{{ "{:,.3f}".format(item.price) }}</td>
+                <td> {% if item.target_perc is not none %} {{ "{:,.0f}".format(item.target_perc) }}%
+                    {% else %} — {% endif %} </td>
+                <td class="{% if item.target_perc is not none and item.target_perc-(item.value/total_v*100) < 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if item.target_perc is not none %} {{ "{:,.2f}".format((item.value/total_v*100)-item.target_perc) }}%
+                    {% else %} 0% {% endif %} </td>
+                <td>{% if item.target_perc is not none %} {{ "%.1f"|format(item.target_perc/100*(total_v+100)-item.value) }}%
+                    {% else %} 0% {% endif %} </td>
+            </tr>
+        {% endfor %}
+    {% endif %}
+{% endblock table %}
